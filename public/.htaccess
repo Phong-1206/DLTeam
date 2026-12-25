@@ -1,0 +1,28 @@
+# DLTeam — cấu hình cho shared hosting cPanel (Apache/LiteSpeed) sau prerender.
+# Thứ tự rule quan trọng: www -> apex, URL prerender, file tĩnh, redirect URL cũ, rồi 404.
+RewriteEngine On
+RewriteBase /
+# Tắt chuyển hướng tự thêm dấu / của Apache: URL sạch (/vi/qr-code) trả HTML tĩnh luôn
+# thay vì 301 sang /vi/qr-code/ (giữ đúng canonical, không mất 1 vòng redirect).
+DirectorySlash Off
+
+# 1) www.dlteam.io.vn -> dlteam.io.vn (301, apex)
+RewriteCond %{HTTP_HOST} ^www\.dlteam\.io\.vn$ [NC]
+RewriteRule ^(.*)$ https://dlteam.io.vn/$1 [R=301,L]
+
+# 2) URL đã prerender (có thư mục + index.html) -> trả thẳng file đó
+RewriteCond %{REQUEST_FILENAME}/index.html -f
+RewriteRule ^(.+?)/?$ $1/index.html [L]
+
+# 3) File/thư mục có thật thì trả thẳng
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# 4) URL cũ không có locale -> 301 về bản tiếng Việt
+RewriteRule ^(qr-code|taixuong|tailieu|dieukhoan|chinhsach)/?$ /vi/$1 [R=301,L]
+
+# 5) URL lạ (không có file prerender) -> 404 thật với trang 404.html (noindex, có nội dung)
+RewriteRule ^ - [R=404,L]
+
+ErrorDocument 404 /404.html
